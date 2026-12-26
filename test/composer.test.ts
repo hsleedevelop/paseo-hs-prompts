@@ -112,3 +112,15 @@ test("insertVerified reports false when the write does not take, so the caller k
   assert.equal(state.prompt, "");
   assert.equal(await insertVerified(() => undefined, "커밋해줘"), false);
 });
+
+test("insertVerified waits for the app to publish the text, which it does only after painting", async () => {
+  const { state, read } = fakeComposer();
+  const published = { prompt: "" };
+  const late: ComposerReader = () => ({
+    ...read()!,
+    prompt: published.prompt,
+    setPrompt(text) { state.prompt = text; setTimeout(() => (published.prompt = text), 40); },
+  });
+  assert.equal(await insertVerified(late, "커밋해줘"), true);
+  assert.equal(state.focused, "커밋해줘".length);
+});

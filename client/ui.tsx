@@ -1,6 +1,6 @@
 import type { PluginHostProps } from "@getpaseo/plugin/client";
 import { Icon, TextInput } from "@getpaseo/plugin/client/ui";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, Text, View, type TextStyle } from "react-native";
 
 export type Colors = PluginHostProps["theme"]["colors"];
@@ -33,6 +33,45 @@ export function Button(props: {
     >
       {icon && <Icon name={icon} size={14} color={color} />}
       <Text style={{ color, fontSize: 13, fontWeight: tone === "primary" ? "600" : "400" }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** Pointer hover, which only web and desktop report. */
+export function useHover() {
+  const [hovered, setHovered] = useState(false);
+  return [hovered, { onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false) }] as const;
+}
+
+/** A secondary action without a fill until it is pointed at. Without a title it is only its icon. */
+export function QuietButton(props: {
+  icon: string; label: string; colors: Colors; onPress(): void; title?: string; size?: number; disabled?: boolean; onHover?(hovered: boolean): void;
+}) {
+  const { icon, label, colors, onPress, title, size = 12, disabled = false, onHover } = props;
+  const [hovered, setHovered] = useState(false);
+  const hover = (value: boolean) => {
+    setHovered(value);
+    onHover?.(value);
+  };
+  const color = hovered && !disabled ? colors.foreground : colors.foregroundMuted;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      onHoverIn={() => hover(true)}
+      onHoverOut={() => hover(false)}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 28, minWidth: 28, flexShrink: 0,
+        paddingHorizontal: title ? 8 : 0, borderRadius: 6, opacity: disabled ? 0.45 : 1,
+        backgroundColor: !disabled && (hovered || pressed) ? colors.surface2 : "transparent",
+      })}
+    >
+      <Icon name={icon} size={14} color={color} />
+      {title && <Text style={{ color, fontSize: size }}>{title}</Text>}
     </Pressable>
   );
 }

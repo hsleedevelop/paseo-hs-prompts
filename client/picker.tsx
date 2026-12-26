@@ -3,6 +3,7 @@ import {
   useTranslation,
   type PluginComposerPillItemProps,
   type PluginComposerPillPopoverProps,
+  type PluginHostProps,
 } from "@getpaseo/plugin/client";
 import { ComposerPill, Icon, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
@@ -14,13 +15,16 @@ import { defaultAction, undoReplacement, type PromptAction, type Replacement } f
 import { useHsSettings, useLibrary, usePullOnOpen } from "./library";
 import { messages } from "./messages";
 import type { SuggestionSection } from "./suggestions";
-import { Button, errorText, inputStyle, Notice, type Colors } from "./ui";
+import { errorText, Notice, QuietButton, useHover } from "./ui";
 import { replacements, useAgentPrompts, type Composers } from "./use-prompt";
 import { VariableForm } from "./variable-form";
 
 /** Blue in every theme, so sending always stands apart from the row, which only inserts. */
 const SEND_BLUE = "#2563eb";
 const SEND_BLUE_ACTIVE = "#60a5fa";
+/** At rest, so a column of send buttons does not outweigh the prompts. */
+const SEND_BLUE_GLYPH = "#3b82f6";
+const SEND_BLUE_TINT = "rgba(59, 130, 246, 0.14)";
 
 type Filling = { prompt: Prompt; action: PromptAction; variables: TemplateVariable[] };
 
@@ -44,11 +48,12 @@ export function createPromptPills(composers: Composers, Suggestions: SuggestionS
       else void finish(prompt, action);
     };
 
-    const width = layout.compact ? ("100%" as const) : 320;
+    const width = layout.compact ? ("100%" as const) : 360;
+    const base = theme.fontSize?.base ?? 13;
     if (filling) {
       return (
-        <View testID="hs-prompts-picker" style={{ width, gap: 10 }}>
-          <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600" }}>{filling.prompt.title}</Text>
+        <View testID="hs-prompts-picker" style={{ width, gap: 10, padding: 12 }}>
+          <Text style={{ color: colors.foreground, fontSize: base, fontWeight: "600" }}>{filling.prompt.title}</Text>
           <VariableForm
             variables={filling.variables}
             colors={colors}
@@ -67,16 +72,26 @@ export function createPromptPills(composers: Composers, Suggestions: SuggestionS
       <PromptRow
         key={prompt.id}
         prompt={prompt}
-        colors={colors}
+        theme={theme}
         disabled={busy !== null}
         sending={busy?.id === prompt.id && busy.action === "send"}
         onChoose={(action) => choose(prompt, action)}
       />
     ));
+    const notes = [
+      library.isPending && <Notice key="loading" text={t("loading")} colors={colors} />,
+      library.error && <Notice key="error" text={errorText(library.error)} colors={colors} tone="danger" />,
+      library.data && shown.length === 0 && <Notice key="empty" text={t(prompts.length === 0 ? "empty" : "noMatch")} colors={colors} />,
+      library.data && library.data.skipped.length > 0 && (
+        <Notice key="skipped" text={t("skipped", { names: library.data.skipped.map(({ id, reason }) => `${id} (${reason})`).join(", ") })} colors={colors} tone="warning" />
+      ),
+    ].filter(Boolean);
+    // Paseo's popover has no padding of its own, so each of the three sections brings its own.
     return (
-      <View testID="hs-prompts-picker" style={{ width, minHeight: 0, flexShrink: 1, gap: 8 }}>
+      <View testID="hs-prompts-picker" style={{ width, minHeight: 0, flexShrink: 1 }}>
         {/* Search fills the row; one Manage button at the top right opens New, edit and settings. */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0, paddingVertical: 6, paddingLeft: 14, paddingRight: 6, borderBottomWidth: 1, borderColor: colors.border }}>
+          <Icon name="Search" size={14} color={colors.foregroundMuted} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <TextInput
               accessibilityLabel={t("search")}
@@ -88,25 +103,20 @@ export function createPromptPills(composers: Composers, Suggestions: SuggestionS
               autoFocus={!layout.compact}
               autoCapitalize="none"
               autoCorrect={false}
-              style={inputStyle(colors)}
+              style={{ color: colors.foreground, fontSize: base, paddingVertical: 6, paddingHorizontal: 0, borderWidth: 0, outlineWidth: 0, backgroundColor: "transparent", minWidth: 0 }}
             />
           </View>
-          <Button title={t("manage")} icon="Settings2" colors={colors} onPress={() => { close(); openScreen({ screenId: "library" }); }} />
+          <QuietButton title={t("manage")} label={t("manage")} icon="Settings2" size={theme.fontSize?.sm ?? 12} colors={colors} onPress={() => { close(); openScreen({ screenId: "library" }); }} />
         </View>
-        {library.isPending && <Notice text={t("loading")} colors={colors} />}
-        {library.error && <Notice text={errorText(library.error)} colors={colors} tone="danger" />}
-        {library.data && shown.length === 0 && <Notice text={t(prompts.length === 0 ? "empty" : "noMatch")} colors={colors} />}
+        {notes.length > 0 && <View style={{ flexShrink: 0, gap: 6, paddingVertical: 10, paddingHorizontal: 14 }}>{notes}</View>}
         {/* A compact sheet scrolls and sizes itself to its content; a nested ScrollView would shrink it. */}
         {layout.compact ? (
-          <View>{rows}</View>
+          <View style={{ padding: rows.length > 0 ? 6 : 0 }}>{rows}</View>
         ) : (
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 360, flexGrow: 0, flexShrink: 1 }}>{rows}</ScrollView>
-        )}
-        {library.data && library.data.skipped.length > 0 && (
-          <Notice text={t("skipped", { names: library.data.skipped.map(({ id, reason }) => `${id} (${reason})`).join(", ") })} colors={colors} tone="warning" />
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 360, flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: rows.length > 0 ? 6 : 0 }}>{rows}</ScrollView>
         )}
         {/* Suggestions sit at the bottom, below the saved prompts. */}
-        <Suggestions agentId={agentId} colors={colors} close={close} />
+        <Suggestions agentId={agentId} theme={theme} close={close} />
       </View>
     );
   }
@@ -175,45 +185,48 @@ export function createPromptPills(composers: Composers, Suggestions: SuggestionS
   return { PromptPill, UndoPill, createPinnedPill };
 }
 
-function PromptRow(props: { prompt: Prompt; colors: Colors; disabled: boolean; sending: boolean; onChoose(action: PromptAction): void }) {
-  const { prompt, colors, disabled, sending, onChoose } = props;
+function PromptRow(props: { prompt: Prompt; theme: PluginHostProps["theme"]; disabled: boolean; sending: boolean; onChoose(action: PromptAction): void }) {
+  const { prompt, theme, disabled, sending, onChoose } = props;
+  const { colors } = theme;
   const { t } = useTranslation(messages);
+  const [overRow, rowHover] = useHover();
+  const [overSend, sendHover] = useHover();
   const action = defaultAction(prompt.options, true);
+  const base = theme.fontSize?.base ?? 13;
+  const small = theme.fontSize?.sm ?? 12;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center" }}>
+    <View style={{ flexDirection: "row", alignItems: "center", borderRadius: 8, backgroundColor: overRow || overSend ? colors.surface2 : "transparent" }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t(action === "send" ? "sendNamed" : "insertNamed", { title: prompt.title })}
         disabled={disabled}
         onPress={() => onChoose(action)}
-        style={({ pressed }) => ({
-          flex: 1, minWidth: 0, gap: 2, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 6,
-          backgroundColor: pressed ? colors.surface2 : "transparent",
-        })}
+        {...rowHover}
+        style={({ pressed }) => ({ flex: 1, minWidth: 0, gap: 1, paddingVertical: 6, paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           {prompt.options.pin !== null && <Icon name="Pin" size={11} color={colors.foregroundMuted} />}
-          <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 13, fontWeight: "600", flexShrink: 1 }}>{prompt.title}</Text>
+          <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: base, lineHeight: Math.round(base * 1.4), fontWeight: "500", flexShrink: 1 }}>{prompt.title}</Text>
         </View>
-        <Text numberOfLines={2} style={{ color: colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>{previewOf(prompt)}</Text>
+        <Text numberOfLines={1} style={{ color: colors.foregroundMuted, fontSize: small, lineHeight: Math.round(small * 1.4) }}>{previewOf(prompt)}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("sendNamed", { title: prompt.title })}
         disabled={disabled}
         onPress={() => onChoose("send")}
+        {...sendHover}
         hitSlop={8}
         style={({ pressed }) => {
           const active = pressed || sending;
           return {
-            width: 30, height: 30, marginHorizontal: 8, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 2,
-            borderColor: active ? "#ffffff" : SEND_BLUE,
-            backgroundColor: active ? SEND_BLUE_ACTIVE : SEND_BLUE,
+            width: 28, height: 28, marginHorizontal: 8, alignItems: "center", justifyContent: "center", borderRadius: 7,
+            backgroundColor: active ? SEND_BLUE_ACTIVE : overSend ? SEND_BLUE : SEND_BLUE_TINT,
             transform: [{ scale: active ? 0.92 : 1 }],
           };
         }}
       >
-        <Icon name="Send" size={14} color="#ffffff" />
+        <Icon name="Send" size={14} color={overSend || sending ? "#ffffff" : SEND_BLUE_GLYPH} />
       </Pressable>
     </View>
   );

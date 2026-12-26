@@ -15,6 +15,20 @@ export type ComposerReader = () => WritableComposer | undefined;
 export type Replacement = { before: string; after: string };
 
 const nextTick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/** Longest wait for the app to publish a write. */
+const PUBLISH_TIMEOUT_MS = 1000;
+/**
+ * Resolves once the composer reports something other than `before`, or null when it never does. On
+ * web Paseo publishes typed text only after the next paint, so one tick is too early to judge.
+ */
+async function published(read: ComposerReader, before: string): Promise<WritableComposer | null> {
+  for (const until = Date.now() + PUBLISH_TIMEOUT_MS; Date.now() < until; ) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    const now = read();
+    if (now && now.prompt !== before) return now;
+  }
+  return null;
+}
 /** The text is already in the composer, so a refused focus is not a failure. */
 const focus = (composer: WritableComposer, at?: number) =>
   composer.focus(at === undefined ? undefined : { selection: { start: at, end: at } }).catch(() => undefined);
@@ -68,10 +82,8 @@ export async function insertVerified(read: ComposerReader, text: string): Promis
   const before = composer.prompt;
   if (before.trim() === "") composer.setPrompt(text);
   else composer.insertText(text);
-  // Let the app apply the write before reading it back.
-  await nextTick();
-  const now = read();
-  if (!now || (now.prompt === before && !now.prompt.includes(text))) return false;
+  const now = await published(read, before);
+  if (!now) return false;
   await focus(now, now.prompt.length);
   return true;
 }

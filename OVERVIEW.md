@@ -11,7 +11,7 @@ HS Prompts keeps your saved prompts and the likely next prompt one press away, a
 
 ## Next prompt suggestions
 
-Off by default, and set per Paseo host. After a turn, Claude suggests up to three messages you might send next, in your language. They show at the top of the HS Prompts popover, with a button for different ones and a switch for the session. On web and desktop the best one is also the empty composer's placeholder, where Tab inserts it. Suggestions go away when the next turn starts.
+Off by default, and set per Paseo host. After a turn, Claude suggests up to three messages you might send next, in your language. They show at the bottom of the HS Prompts popover, with a button for different ones and a switch for the session. On web and desktop the best one is also the empty composer's placeholder, where the right arrow key inserts it. Suggestions go away when the next turn starts.
 
 The placeholder relies on how the Paseo app draws its message box, not on a plugin API. If an update changes that, the popover still has the suggestions.
 

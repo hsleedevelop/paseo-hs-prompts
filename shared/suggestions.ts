@@ -22,8 +22,9 @@ export const setSessionSuggestions = defineRpc({ name: "suggestions.session", in
 export const statsSchema = z.object({
   /** Turns that got suggestions. */
   offered: z.number().int(),
-  /** Suggestions inserted, by button or Tab. */
+  /** Suggestions inserted, by button or key. */
   used: z.number().int(),
+  /** Inserted with the key. It was Tab first, and saved counts keep that name. */
   tab: z.number().int(),
   /** Used suggestions that were then sent as they were, or changed first. */
   sentAsIs: z.number().int(),
