@@ -6,7 +6,7 @@ import type { Prompt } from "../shared/prompts";
 import { previewOf, searchPrompts, sortPrompts } from "../shared/search";
 import { Editor } from "./editor";
 import { ImportPane } from "./import-pane";
-import { useLibrary } from "./library";
+import { useLibrary, usePullOnOpen } from "./library";
 import { messages } from "./messages";
 import { SettingsPane } from "./settings-pane";
 import { Button, Chip, errorText, inputStyle, Notice, wrapRow, type Colors } from "./ui";
@@ -24,6 +24,7 @@ export function LibraryScreen({ theme, layout, params }: PluginScreenProps) {
   const [blocked, setBlocked] = useState<{ go(): void } | null>(null);
   const dirty = useRef(false);
   const library = useLibrary(archived);
+  usePullOnOpen();
   const prompts = searchPrompts(sortPrompts(library.data?.prompts ?? []), query);
   const selected = pane.kind === "prompt" ? library.data?.prompts.find(({ id }) => id === pane.id) : undefined;
 

@@ -11,7 +11,7 @@ import type { Prompt } from "../shared/prompts";
 import { previewOf, promptsFor, searchPrompts, sortPrompts } from "../shared/search";
 import type { TemplateVariable } from "../shared/templates";
 import { defaultAction, undoReplacement, type PromptAction, type Replacement } from "./composer-write";
-import { useHsSettings, useLibrary } from "./library";
+import { useHsSettings, useLibrary, usePullOnOpen } from "./library";
 import { messages } from "./messages";
 import { Button, errorText, inputStyle, Notice, type Colors } from "./ui";
 import { replacements, useAgentPrompts, type Composers } from "./use-prompt";
@@ -30,6 +30,7 @@ export function createPromptPills(composers: Composers) {
     const { t } = useTranslation(messages);
     const { project, busy, questions, run } = useAgentPrompts(composers, workspaceId, agentId);
     const library = useLibrary();
+    usePullOnOpen();
     const [query, setQuery] = useState("");
     const [filling, setFilling] = useState<Filling | null>(null);
 
