@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.3.2",
   "description": "Puts saved prompts and suggested next prompts into the composer, ready to edit before you send.",
+  "license": "MIT",
   "files": [
+    "LICENSE",
     "paseo-plugin.json",
     "OVERVIEW.md",
     "THIRD_PARTY_NOTICES.md",
