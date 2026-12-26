@@ -95,6 +95,31 @@ test("two Macs share edits, and a conflict stops without losing either side", as
   assert.equal(git(work.root, "status", "--porcelain"), "");
 });
 
+test("a host that cannot push still receives, and says what was not sent", async (t) => {
+  const base = await temporary(t);
+  const { execFileSync } = await import("node:child_process");
+  const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
+  const remote = join(base, "remote.git");
+  execFileSync("git", ["init", "-q", "--bare", "--initial-branch=main", remote]);
+  const [home, work] = [await open(base, "home"), await open(base, "work")];
+  for (const { root } of [home, work]) {
+    await initializeGit(root, remote);
+    git(root, "config", "user.name", "Test");
+    git(root, "config", "user.email", "test@example.com");
+  }
+  git(work.root, "config", "remote.origin.pushurl", join(base, "blocked.git"));
+  await home.library.save({ name: "From home", content: "h", revision: null });
+  await synchronizeGit(home.root);
+  assert.equal((await synchronizeGit(work.root)).message, "Up to date with origin.");
+  assert.equal((await work.library.read("from-home")).content, "h");
+
+  await work.library.save({ name: "From work", content: "w", revision: null });
+  await home.library.save({ name: "Later", content: "l", revision: null });
+  await synchronizeGit(home.root);
+  await assert.rejects(synchronizeGit(work.root), /Received origin's prompts, but could not send/);
+  assert.deepEqual((await work.library.list()).prompts.map(({ id }) => id), ["from-home", "from-work", "later"]);
+});
+
 test("sorts pinned first, searches Korean in either Unicode form, and scopes to a project", async (t) => {
   const { library, root } = await open(await temporary(t));
   const write = (id: string, content: string, options = {}) =>

@@ -162,6 +162,14 @@ export async function synchronizeGit(root: string, exclusive: Exclusive = (opera
   if (remoteRefs.split("\n").some((line) => line.endsWith(`refs/heads/${status.branch}`))) {
     await git(root, ["fetch", "origin", status.branch]);
     await exclusive(() => integrate(root, status.branch));
+    // Nothing to send, which also lets a host that may only read from origin sync without an error.
+    if (await git(root, ["rev-list", "--count", "FETCH_HEAD..HEAD"]) === "0") return gitStatus(root, "Up to date with origin.");
+    try {
+      await git(root, ["push", "--set-upstream", "origin", status.branch]);
+    } catch (error) {
+      throw new Error(`Received origin's prompts, but could not send this host's changes. They stay here until a sync can send them. ${(error as Error).message}`);
+    }
+    return gitStatus(root, "Synced with origin.");
   }
   await git(root, ["push", "--set-upstream", "origin", status.branch]);
   return gitStatus(root, "Synced with origin.");
