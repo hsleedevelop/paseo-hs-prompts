@@ -105,7 +105,7 @@ export const messages = defineTranslations({
       scope: "Scope",
       scopeTitle: "Rewrite a short go-ahead as one instruction with a goal, a finish line and where to stop (not sent)",
       scopeWriting: "Writing…",
-      scopeNone: "Could not find a next step in the last reply.",
+      scopeNone: "The last reply has no next step to continue, so there is nothing to scope.",
     },
     ko: {
       prompts: "HS 프롬프트",
@@ -210,7 +210,7 @@ export const messages = defineTranslations({
       scope: "Scope",
       scopeTitle: "짧은 go-ahead를 목표·완료 조건·하지 말 것을 담은 문장으로 바꾸기 (보내지 않음)",
       scopeWriting: "작성 중…",
-      scopeNone: "직전 답변에서 이어서 할 일을 찾지 못했습니다.",
+      scopeNone: "직전 답변에 이어서 할 다음 단계가 없어 범위를 잡을 게 없습니다.",
     },
   },
 });
