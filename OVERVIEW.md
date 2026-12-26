@@ -2,7 +2,7 @@ HS Prompts keeps your saved prompts and the likely next prompt one press away, a
 
 ## Saved prompts
 
-- **HS Prompts** above a running agent's composer opens a searchable list. Press a prompt to insert it at the cursor. Press the blue send button beside it to send the prompt on its own and leave your draft alone.
+- One **HS Prompts** button above a running agent's composer opens everything: the suggestions, a searchable list of saved prompts, and Manage. Press a prompt to insert it at the cursor. Press the blue send button beside it to send the prompt on its own and leave your draft alone.
 - A new agent's draft and the New workspace screen have the same list inside the composer, which only inserts. **Attach** in the composer's menu adds a prompt to a message instead.
 - **Manage** opens the library: create, edit, move, pin, archive and import prompts, look at earlier versions and restore them. A save never overwrites a file that changed since you opened it.
 - Pinned prompts come first, and settings can show the first three as their own buttons.
@@ -11,9 +11,9 @@ HS Prompts keeps your saved prompts and the likely next prompt one press away, a
 
 ## Next prompt suggestions
 
-Off by default, and set per Paseo host. After a turn, Claude suggests up to three messages you might send next, in your language. The best one is a button, and on web and desktop also the empty composer's placeholder, where Tab inserts it. The list has the others, a button for different ones, and a switch for the session. Suggestions go away when the next turn starts.
+Off by default, and set per Paseo host. After a turn, Claude suggests up to three messages you might send next, in your language. They show at the top of the HS Prompts popover, with a button for different ones and a switch for the session. On web and desktop the best one is also the empty composer's placeholder, where Tab inserts it. Suggestions go away when the next turn starts.
 
-The placeholder relies on how the Paseo app draws its message box, not on a plugin API. If an update changes that, the buttons remain.
+The placeholder relies on how the Paseo app draws its message box, not on a plugin API. If an update changes that, the popover still has the suggestions.
 
 ## Where data goes
 

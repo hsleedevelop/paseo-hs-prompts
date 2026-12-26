@@ -13,6 +13,7 @@ import type { TemplateVariable } from "../shared/templates";
 import { defaultAction, undoReplacement, type PromptAction, type Replacement } from "./composer-write";
 import { useHsSettings, useLibrary, usePullOnOpen } from "./library";
 import { messages } from "./messages";
+import type { SuggestionSection } from "./suggestions";
 import { Button, errorText, inputStyle, Notice, type Colors } from "./ui";
 import { replacements, useAgentPrompts, type Composers } from "./use-prompt";
 import { VariableForm } from "./variable-form";
@@ -23,7 +24,7 @@ const SEND_BLUE_ACTIVE = "#60a5fa";
 
 type Filling = { prompt: Prompt; action: PromptAction; variables: TemplateVariable[] };
 
-export function createPromptPills(composers: Composers) {
+export function createPromptPills(composers: Composers, Suggestions: SuggestionSection) {
   /** Pressing a row inserts the prompt; the send button beside it sends the prompt on its own. */
   function PromptPicker({ agentId, workspaceId, close, openScreen, theme, layout }: PluginComposerPillPopoverProps) {
     const { colors } = theme;
@@ -74,6 +75,7 @@ export function createPromptPills(composers: Composers) {
     ));
     return (
       <View testID="hs-prompts-picker" style={{ width, minHeight: 0, flexShrink: 1, gap: 8 }}>
+        <Suggestions agentId={agentId} colors={colors} close={close} />
         <TextInput
           accessibilityLabel={t("search")}
           placeholder={t("search")}

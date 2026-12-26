@@ -1,13 +1,6 @@
-import {
-  useAgent,
-  useRpc,
-  useTranslation,
-  type PluginClientContext,
-  type PluginComposerPillItemProps,
-  type PluginComposerPillPopoverProps,
-} from "@getpaseo/plugin/client";
-import { ComposerPill, Icon, useToast } from "@getpaseo/plugin/client/ui";
-import { useState } from "react";
+import { useAgent, useRpc, useTranslation, type PluginClientContext } from "@getpaseo/plugin/client";
+import { Icon, useToast } from "@getpaseo/plugin/client/ui";
+import { useState, type ComponentType } from "react";
 import { Pressable, Text, View } from "react-native";
 import { regenerateSuggestions, SESSION_OFF_KEY, setSessionSuggestions, useSuggestion, watchSuggestions, type SuggestionSet } from "../shared/suggestions";
 import { startComposerBridge } from "./composer-bridge";
@@ -15,12 +8,25 @@ import { writePrompt } from "./composer-write";
 import { useHsSettings } from "./library";
 import { messages } from "./messages";
 import { createStore } from "./store";
-import { Button, errorText, Notice } from "./ui";
+import { Button, errorText, Notice, type Colors } from "./ui";
 
-const LABEL_CHARS = 28;
+/** Props the picker passes to the suggestions section at the top of its popover. */
+export type SuggestionSectionProps = { agentId: string; colors: Colors; close(): void };
+/** `null` renders nothing, for hosts where suggestions are off. */
+export type SuggestionSection = ComponentType<SuggestionSectionProps>;
 
-/** Suggestion buttons above the composer, and the Tab placeholder on web and desktop. */
-export function contributeSuggestions(client: PluginClientContext): () => void {
+export type Suggestions = {
+  /** The suggestions section shown at the top of the prompt popover. */
+  Section: SuggestionSection;
+  dispose(): void;
+};
+
+/**
+ * Keeps each agent's suggestions, offers the Tab placeholder on web and desktop, and gives the
+ * prompt popover a section to show them in. There is no separate suggestion pill: one HS Prompts
+ * button opens everything.
+ */
+export function createSuggestions(client: PluginClientContext): Suggestions {
   const store = createStore<SuggestionSet>();
   let agents: string[] = [];
   const unavailable = () => client.i18n.t(messages, "noComposer");
@@ -41,15 +47,16 @@ export function contributeSuggestions(client: PluginClientContext): () => void {
     return true;
   };
 
-  function SuggestionList({ agentId, close, theme, layout }: PluginComposerPillPopoverProps) {
-    const { colors } = theme;
+  function Section({ agentId, colors, close }: SuggestionSectionProps) {
     const { t } = useTranslation(messages);
     const toast = useToast();
     const regenerate = useRpc(regenerateSuggestions);
     const setSession = useRpc(setSessionSuggestions);
+    const enabled = useHsSettings()?.suggestions === true;
     const set = store.use(agentId);
     const off = useAgent(agentId)?.metadata[SESSION_OFF_KEY] === true;
     const [state, setState] = useState<"idle" | "busy" | "none">("idle");
+    if (!enabled) return null;
     const attempt = async (action: () => Promise<void>) => {
       setState("busy");
       try {
@@ -59,10 +66,14 @@ export function contributeSuggestions(client: PluginClientContext): () => void {
         toast.error(errorText(error));
       }
     };
+    const items = set?.items ?? [];
     return (
-      <View testID="hs-prompts-suggestions" style={{ width: layout.compact ? "100%" : 320, gap: 8 }}>
-        <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600" }}>{t("suggestTitle")}</Text>
-        {(set?.items ?? []).map((text) => (
+      <View testID="hs-prompts-suggestions" style={{ gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderColor: colors.border }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Icon name="Sparkles" size={13} color={colors.accent} />
+          <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600", flex: 1 }}>{t("suggestTitle")}</Text>
+        </View>
+        {items.map((text) => (
           <Pressable
             key={text}
             accessibilityRole="button"
@@ -73,14 +84,22 @@ export function contributeSuggestions(client: PluginClientContext): () => void {
             })}
             style={({ pressed }) => ({ flexDirection: "row", gap: 8, padding: 8, borderRadius: 6, backgroundColor: pressed ? colors.surface2 : "transparent" })}
           >
-            <Icon name="Sparkles" size={13} color={colors.accent} />
             <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, flex: 1 }}>{text}</Text>
           </Pressable>
         ))}
         {off && <Notice text={t("sessionIsOff")} colors={colors} />}
         {state === "busy" && <Notice text={t("regenerating")} colors={colors} />}
-        {state === "none" && !set && <Notice text={t("noSuggestion")} colors={colors} />}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
+        {state === "none" && items.length === 0 && <Notice text={t("noSuggestion")} colors={colors} />}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {!off && (
+            <Button
+              title={t(set ? "regenerate" : "suggest")}
+              icon="RefreshCw"
+              colors={colors}
+              disabled={state === "busy"}
+              onPress={() => void attempt(async () => setState((await regenerate({ agentId })).found ? "idle" : "none"))}
+            />
+          )}
           <Button
             title={t(off ? "sessionOn" : "sessionOff")}
             icon={off ? "Bell" : "BellOff"}
@@ -88,41 +107,9 @@ export function contributeSuggestions(client: PluginClientContext): () => void {
             disabled={state === "busy"}
             onPress={() => void attempt(async () => { await setSession({ agentId, enabled: off }); setState("idle"); })}
           />
-          <Button
-            title={t(set ? "regenerate" : "suggest")}
-            icon="RefreshCw"
-            colors={colors}
-            disabled={state === "busy"}
-            onPress={() => void attempt(async () => setState((await regenerate({ agentId })).found ? "idle" : "none"))}
-          />
         </View>
       </View>
     );
-  }
-
-  /** Inserts the best suggestion. */
-  function TopSuggestion({ agentId }: PluginComposerPillItemProps) {
-    const { t } = useTranslation(messages);
-    const toast = useToast();
-    const text = store.use(agentId)?.items[0];
-    if (!text) return null;
-    return (
-      <ComposerPill
-        icon="Sparkles"
-        label={text.length > LABEL_CHARS ? `${text.slice(0, LABEL_CHARS - 1)}…` : text}
-        title={t("useSuggestion", { text })}
-        onPress={() => accept(agentId, text, "button").then(() => undefined, (error: unknown) => toast.error(errorText(error)))}
-      />
-    );
-  }
-
-  /** Opens the other suggestions and the session's switch. */
-  function MoreSuggestions({ agentId, openPopover }: PluginComposerPillItemProps) {
-    const { t } = useTranslation(messages);
-    const enabled = useHsSettings()?.suggestions === true;
-    const more = (store.use(agentId)?.items.length ?? 0) - 1;
-    if (!enabled) return null;
-    return <ComposerPill icon="Lightbulb" label={more > 0 ? `${t("suggest")} +${more}` : t("suggest")} title={t("suggestTitle")} onPress={() => openPopover(SuggestionList)} />;
   }
 
   const subscription = client.subscribe(watchSuggestions, {}, ({ agents: next }) => {
@@ -135,15 +122,12 @@ export function contributeSuggestions(client: PluginClientContext): () => void {
     subscribe: store.subscribe,
     accept: (agentId, text) => void accept(agentId, text, "tab").catch((error: unknown) => console.error("[hs-prompts] Could not insert a suggestion", error)),
   });
-  const title = messages.message("suggestTitle");
-  const removers = [
-    client.addComposerPillItem({ id: "suggestion", title, Component: TopSuggestion }),
-    client.addComposerPillItem({ id: "suggestions", title, Component: MoreSuggestions }),
-  ];
-  return () => {
-    for (const remove of removers) remove();
-    stopBridge();
-    void subscription.release();
-    store.clear();
+  return {
+    Section,
+    dispose() {
+      stopBridge();
+      void subscription.release();
+      store.clear();
+    },
   };
 }
