@@ -1,0 +1,13 @@
+{
+  "id": "hs-prompts",
+  "name": "HS Prompts",
+  "description": "Puts saved prompts into the composer instead of sending them.",
+  "translations": {
+    "ko": {
+      "description": "저장한 프롬프트를 바로 보내지 않고 입력창에 넣어 줍니다."
+    }
+  },
+  "requirements": {
+    "paseo": ">=0.22.4"
+  }
+}

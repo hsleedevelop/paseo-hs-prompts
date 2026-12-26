@@ -1,0 +1,40 @@
+import { defineTranslations } from "@getpaseo/plugin/client";
+
+export const messages = defineTranslations({
+  resources: {
+    en: {
+      prompts: "HS Prompts",
+      open: "Insert a saved prompt",
+      search: "Search prompts",
+      loading: "Loading…",
+      empty: "No saved prompts. Add one in Prompt Manager.",
+      noMatch: "No matching prompts.",
+      skipped: "Could not read: {{names}}",
+      insertNamed: "Insert {{title}}",
+      sendNamed: "Send {{title}} now",
+      insert: "Insert",
+      send: "Send",
+      back: "Back",
+      required: "Fill in the fields without a default.",
+      sent: "Sent {{title}}",
+      noComposer: "No composer found for this agent, so nothing was inserted or sent.",
+    },
+    ko: {
+      prompts: "HS 프롬프트",
+      open: "저장한 프롬프트 넣기",
+      search: "프롬프트 검색",
+      loading: "불러오는 중…",
+      empty: "저장한 프롬프트가 없습니다. Prompt Manager에서 추가해 주세요.",
+      noMatch: "일치하는 프롬프트가 없습니다.",
+      skipped: "읽지 못한 파일: {{names}}",
+      insertNamed: "{{title}} 입력창에 넣기",
+      sendNamed: "{{title}} 바로 보내기",
+      insert: "넣기",
+      send: "보내기",
+      back: "뒤로",
+      required: "기본값이 없는 칸을 채워 주세요.",
+      sent: "{{title}} 보냄",
+      noComposer: "이 에이전트의 입력창을 찾지 못해 넣거나 보내지 않았습니다.",
+    },
+  },
+});
