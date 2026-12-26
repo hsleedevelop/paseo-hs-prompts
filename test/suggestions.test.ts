@@ -3,10 +3,13 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { claudeArgs } from "../server/suggest/claude.ts";
 import { createCoordinator, type EndedTurn, type Timeline } from "../server/suggest/coordinator.ts";
 import { parseSuggestions } from "../server/suggest/filter.ts";
 import { createStats } from "../server/suggest/stats.ts";
 import { buildTranscript } from "../server/suggest/transcript.ts";
+import { ENDING_SYSTEM } from "../shared/ending.ts";
+import { MESSAGE_RULES } from "../shared/message-rules.ts";
 import type { HsSettings } from "../shared/settings.ts";
 import type { SuggestionStats } from "../shared/suggestions.ts";
 
@@ -188,4 +191,9 @@ test("suggestions asked for during a turn stay until the next one starts", async
 
   coordinator.invalidate("a");
   assert.deepEqual(state.shown, {});
+});
+
+test("both prompts carry the shared message rules", () => {
+  const system = claudeArgs("haiku")[claudeArgs("haiku").indexOf("--system-prompt") + 1]!;
+  for (const prompt of [system, ENDING_SYSTEM]) assert.ok(prompt.includes(MESSAGE_RULES));
 });

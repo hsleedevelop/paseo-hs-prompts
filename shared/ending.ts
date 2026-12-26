@@ -1,5 +1,6 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { MESSAGE_RULES } from "./message-rules.ts";
 
 // A go-ahead such as "진행해" says nothing about where the work ends. 20 is the length the Machines
 // checkup counts as a short prompt.
@@ -34,7 +35,9 @@ Write one Korean sentence, two at most, under 150 characters, in the plain imper
 - the goal: the concrete work the reply offers and the draft accepts, by name. If the draft picks one option, only that one.
 - the finish line: a result that can be checked, taken from the reply where it names one.
 - where to stop: keep every step the reply asks about and the draft accepts, push, PR, merge or deploy included, and add none of those on your own. Then name the next such step after the last one accepted as "~하지 마라" (work, then commit, push, PR, merge, deploy).
-Add no work the reply does not mention. If the reply offers nothing the draft could accept, answer with exactly NONE.
+The sentence follows these rules, where the conversation is the reply and the draft:
+${MESSAGE_RULES}
+If the reply offers nothing the draft could accept, answer with exactly NONE.
 Answer with the sentence only: no quotes, label or explanation.`;
 
 export function endingPrompt(reply: string, draft: string): string {
