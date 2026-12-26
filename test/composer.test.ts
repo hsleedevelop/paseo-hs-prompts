@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSingleFlight, defaultAction, undoReplacement, writePrompt, type ComposerReader } from "../client/composer-write.ts";
+import { createSingleFlight, defaultAction, insertVerified, undoReplacement, writePrompt, type ComposerReader } from "../client/composer-write.ts";
 import { askFor, renderPrompt, type AutoValues } from "../shared/render.ts";
 import { fillTemplate, parseVariables } from "../shared/templates.ts";
 
@@ -92,4 +92,23 @@ test("fills variables, defaults and escapes, and leaves code alone", () => {
   assert.deepEqual(parseVariables(text), [{ name: "대상" }, { name: "who", fallback: "나" }]);
   assert.equal(fillTemplate(text, { 대상: "PR" }), "PR을 나에게. `{{ code }}` {{ raw }}");
   assert.throws(() => fillTemplate(text, {}), /대상/);
+});
+
+test("insertVerified sets an empty composer whole, inserts into a draft, and confirms the write", async () => {
+  const empty = fakeComposer();
+  assert.equal(await insertVerified(empty.read, "커밋하고 푸시해줘"), true);
+  assert.equal(empty.state.prompt, "커밋하고 푸시해줘");
+  assert.equal(empty.state.focused, "커밋하고 푸시해줘".length);
+  const draft = fakeComposer("앞 뒤", 2);
+  assert.equal(await insertVerified(draft.read, "X"), true);
+  assert.equal(draft.state.prompt, "앞 X뒤");
+});
+
+test("insertVerified reports false when the write does not take, so the caller keeps the suggestion", async () => {
+  // A composer whose writes do nothing, as the app's did during the bug.
+  const state = { prompt: "", at: 0, focused: null as number | null | undefined };
+  const read: ComposerReader = () => ({ prompt: state.prompt, insertText() {}, setPrompt() {}, async focus() {} });
+  assert.equal(await insertVerified(read, "커밋해줘"), false);
+  assert.equal(state.prompt, "");
+  assert.equal(await insertVerified(() => undefined, "커밋해줘"), false);
 });

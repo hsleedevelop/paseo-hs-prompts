@@ -57,6 +57,25 @@ export async function undoReplacement(read: ComposerReader, { before, after }: R
   return true;
 }
 
+/**
+ * Puts `text` into the composer and confirms it landed, returning whether it did. An empty composer
+ * is set whole (more reliable than inserting at a cursor); a draft gets the text at the cursor. The
+ * caller removes a suggestion only after this returns true, so a write the app drops never loses it.
+ */
+export async function insertVerified(read: ComposerReader, text: string): Promise<boolean> {
+  const composer = read();
+  if (!composer) return false;
+  const before = composer.prompt;
+  if (before.trim() === "") composer.setPrompt(text);
+  else composer.insertText(text);
+  // Let the app apply the write before reading it back.
+  await nextTick();
+  const now = read();
+  if (!now || (now.prompt === before && !now.prompt.includes(text))) return false;
+  await focus(now, now.prompt.length);
+  return true;
+}
+
 export type PromptAction = "insert" | "send";
 
 /** What pressing the prompt's row does. A composer without an agent has nowhere to send. */

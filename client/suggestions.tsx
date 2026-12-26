@@ -4,7 +4,7 @@ import { useState, type ComponentType } from "react";
 import { Pressable, Text, View } from "react-native";
 import { regenerateSuggestions, SESSION_OFF_KEY, setSessionSuggestions, useSuggestion, watchSuggestions, type SuggestionSet } from "../shared/suggestions";
 import { startComposerBridge } from "./composer-bridge";
-import { writePrompt } from "./composer-write";
+import { insertVerified } from "./composer-write";
 import { useHsSettings } from "./library";
 import { messages } from "./messages";
 import { createStore } from "./store";
@@ -31,17 +31,26 @@ export function createSuggestions(client: PluginClientContext): Suggestions {
   let agents: string[] = [];
   const unavailable = () => client.i18n.t(messages, "noComposer");
 
-  /** Inserts a suggestion, unless a newer turn took it away. Never sends. */
+  /** One accept at a time per agent, so a fast double press cannot insert twice. */
+  const accepting = new Set<string>();
+
+  /**
+   * Inserts a suggestion into the composer, then takes it away. The insert comes first on purpose:
+   * removing it first re-renders this section and the placeholder, and that left the following
+   * `insertText` a no-op in the app (the suggestion vanished with nothing inserted). An empty
+   * composer is set whole, which is more reliable than inserting at a cursor; a draft gets the text
+   * at the cursor. The suggestion is kept, not lost, when the write does not take. Never sends.
+   */
   const accept = async (agentId: string, text: string, how: "button" | "tab"): Promise<boolean> => {
     const set = store.get(agentId);
-    if (!set?.items.includes(text)) return false;
-    // Taken away first, so a second press cannot insert it twice.
-    store.set(agentId, null);
+    if (!set?.items.includes(text) || accepting.has(agentId)) return false;
+    accepting.add(agentId);
     try {
-      await writePrompt(() => client.composers({ agentId })[0], { text, cursor: null, wraps: false }, unavailable());
-    } catch (error) {
-      store.set(agentId, set);
-      throw error;
+      // Insert first, then take the suggestion away only once the composer holds it.
+      if (!(await insertVerified(() => client.composers({ agentId })[0], text))) throw new Error(unavailable());
+      store.set(agentId, null);
+    } finally {
+      accepting.delete(agentId);
     }
     client.rpc(useSuggestion, { agentId, id: set.id, text, how }).catch((error: unknown) => console.error("[hs-prompts] Could not count a suggestion", error));
     return true;
