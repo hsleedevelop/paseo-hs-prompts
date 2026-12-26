@@ -102,6 +102,10 @@ export const messages = defineTranslations({
       sessionOn: "Turn on for this session",
       sessionOff: "Turn off for this session",
       sessionIsOff: "Suggestions are off for this session.",
+      scope: "Scope",
+      scopeTitle: "Rewrite a short go-ahead as one instruction with a goal, a finish line and where to stop (not sent)",
+      scopeWriting: "Writing…",
+      scopeNone: "Could not find a next step in the last reply.",
     },
     ko: {
       prompts: "HS 프롬프트",
@@ -203,6 +207,10 @@ export const messages = defineTranslations({
       sessionOn: "이 세션에서 켜기",
       sessionOff: "이 세션에서 끄기",
       sessionIsOff: "이 세션에서는 제안을 껐습니다.",
+      scope: "Scope",
+      scopeTitle: "짧은 go-ahead를 목표·완료 조건·하지 말 것을 담은 문장으로 바꾸기 (보내지 않음)",
+      scopeWriting: "작성 중…",
+      scopeNone: "직전 답변에서 이어서 할 일을 찾지 못했습니다.",
     },
   },
 });

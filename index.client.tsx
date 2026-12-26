@@ -1,6 +1,7 @@
 import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { DraftPromptPicker } from "./client/draft-picker";
+import { Scope } from "./client/ending";
 import { LibraryScreen } from "./client/library-screen";
 import { messages } from "./client/messages";
 import { createPromptPills } from "./client/picker";
@@ -23,6 +24,7 @@ export default function contribute(client: PluginClientContext) {
     ...Array.from({ length: PINNED_BUTTONS }, (_, index) =>
       client.addComposerPillItem({ id: `pinned-${index + 1}`, title: messages.message("pinnedButtons"), Component: createPinnedPill(index) })),
     client.addComposerPillItem({ id: "undo", title: messages.message("undo"), Component: UndoPill }),
+    client.addComposerPillItem({ id: "scope", title: messages.message("scope"), Component: Scope }),
     suggestions.dispose,
     client.addComposerItem({ id: "prompts", Component: DraftPromptPicker }),
     client.addAttachmentSource(promptAttachment),

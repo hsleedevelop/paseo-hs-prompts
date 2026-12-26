@@ -2,8 +2,10 @@ import { pathToFileURL } from "node:url";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { gitStatus, hasRepository, initializeGit, synchronizeGit } from "./server/git";
 import { PromptLibrary } from "./server/library";
+import { setEnding } from "./server/ending";
 import { contributeSuggestions } from "./server/suggest";
 import { SyncScheduler } from "./server/sync";
+import { setEndingRpc } from "./shared/ending";
 import * as rpc from "./shared/prompts";
 import { hsSettings } from "./shared/settings";
 import { previewOf, searchPrompts, sortPrompts } from "./shared/search";
@@ -25,6 +27,7 @@ export default function contribute(server: PluginServerContext) {
   library.onChange = () => scheduler.changed();
   scheduler.reload().catch((error: unknown) => console.error("[hs-prompts] Sync did not start", error));
 
+  server.handle(setEndingRpc, async ({ agentId, draft }, { paseo }) => ({ text: await setEnding(paseo, agentId, draft) }));
   server.handle(rpc.listPrompts, (input) => library.list(input));
   server.handle(rpc.savePrompt, (input) => library.save(input));
   server.handle(rpc.archivePrompt, (input) => library.archive(input));
