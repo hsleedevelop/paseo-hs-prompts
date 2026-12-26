@@ -4,10 +4,14 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { getGitStatus, getLibrarySettings, getSyncState, initGit, saveLibrarySettings, syncGit, syncModes, type LibrarySettings } from "../shared/prompts";
 import { hsSettings, PINNED_BUTTONS, type HsSettings } from "../shared/settings";
+import { getSuggestionStats } from "../shared/suggestions";
 import { useLibraryChanged } from "./library";
 import { messages } from "./messages";
 import { Button, Chip, errorText, Field, Notice, TextField, wrapRow, type Colors } from "./ui";
 
+/** Aliases that follow the newest model of each family. */
+const MODELS = ["haiku", "sonnet", "opus"];
+const STATS_DAYS = 14;
 const INTERVALS = [5, 15, 30, 60];
 const KEY = ["hs-prompts", "library-settings"];
 
@@ -42,8 +46,37 @@ function HostSettings({ colors }: { colors: Colors }) {
       <Field label={t("pinnedButtons")} hint={t("pinnedButtonsHint", { max: PINNED_BUTTONS })} colors={colors}>
         <OnOff value={values.pinnedButtons} colors={colors} disabled={saving} onChange={(pinnedButtons) => set({ pinnedButtons })} />
       </Field>
+      <Field label={t("suggestions")} hint={t("suggestionsHint")} colors={colors}>
+        <OnOff value={values.suggestions} colors={colors} disabled={saving} onChange={(suggestions) => set({ suggestions })} />
+      </Field>
+      {values.suggestions && (
+        <>
+          <Field label={t("suggestFor")} colors={colors}>
+            <View style={wrapRow}>
+              <Chip title={t("allAgents")} active={values.providers.length === 0} colors={colors} disabled={saving} onPress={() => set({ providers: [] })} />
+              <Chip title={t("claudeOnly")} active={values.providers.join() === "claude"} colors={colors} disabled={saving} onPress={() => set({ providers: ["claude"] })} />
+            </View>
+          </Field>
+          <Field label={t("model")} hint={t("modelHint")} colors={colors}>
+            <View style={wrapRow}>
+              {MODELS.map((model) => <Chip key={model} title={model} active={values.model === model} colors={colors} disabled={saving} onPress={() => set({ model })} />)}
+            </View>
+          </Field>
+          <Stats colors={colors} />
+        </>
+      )}
     </View>
   );
+}
+
+/** How often suggestions were worth using. */
+function Stats({ colors }: { colors: Colors }) {
+  const { t } = useTranslation(messages);
+  const read = useRpc(getSuggestionStats);
+  const stats = useQuery({ queryKey: ["hs-prompts", "stats"], queryFn: () => read({ days: STATS_DAYS }), refetchOnMount: "always" }).data;
+  if (!stats) return null;
+  const rate = stats.offered === 0 ? 0 : Math.round((stats.used / stats.offered) * 100);
+  return <Notice colors={colors} text={t("stats", { days: STATS_DAYS, offered: stats.offered, used: stats.used, rate, sentAsIs: stats.sentAsIs, changed: stats.changed })} />;
 }
 
 export function OnOff({ value, colors, disabled, onChange }: { value: boolean; colors: Colors; disabled: boolean; onChange(value: boolean): void }) {

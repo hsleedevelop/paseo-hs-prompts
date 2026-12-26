@@ -1,24 +1,24 @@
-HS Prompts puts a saved prompt into the composer so you can edit it before sending. Nothing is sent until you send it.
+HS Prompts keeps your saved prompts and the likely next prompt one press away, and puts them into the composer so you can edit them before sending. Nothing enters the composer until you press something, and nothing is sent unless you press a blue send button or marked a prompt as **Send right away**.
 
-- **HS Prompts** above a running agent's composer opens a searchable list. Press a prompt to insert it at the cursor. Press the send icon beside it to send the prompt on its own and leave your draft alone.
-- A new agent's draft and the New workspace screen have the same list inside the composer. There it only inserts.
-- A prompt with variables, such as `{{ target }}` or `{{ focus | security }}`, asks for their values first.
+## Saved prompts
 
-## Where prompts live
+- **HS Prompts** above a running agent's composer opens a searchable list. Press a prompt to insert it at the cursor. Press the blue send button beside it to send the prompt on its own and leave your draft alone.
+- A new agent's draft and the New workspace screen have the same list inside the composer, which only inserts. **Attach** in the composer's menu adds a prompt to a message instead.
+- **Manage** opens the library: create, edit, move, pin, archive and import prompts, look at earlier versions and restore them. A save never overwrites a file that changed since you opened it.
+- Pinned prompts come first, and settings can show the first three as their own buttons.
 
-It reads the library of Prompt Manager on the daemon host: the directory in `~/.config/paseo/prompt-manager.json`, else `~/.config/paseo/prompt-lib`. It never writes there; add and edit prompts in Prompt Manager.
+`{{ target }}` asks for a value, and `{{ focus | security }}` has a default. These fill themselves in: `{{prompt}}` (your draft, which the prompt then wraps, with **Undo**), `{{cursor}}`, `{{branch}}`, `{{project}}`, `{{workspace}}`, `{{directory}}` and `{{date}}`.
 
-Optional values go inside the `paseo` JSON of a prompt's frontmatter, under `hs`:
+## Next prompt suggestions
 
-```md
----
-paseo: {"description":"Commit and push","tags":[],"hs":{"title":"Commit + push","pin":1,"send":false}}
----
-```
+Off by default, and set per Paseo host. After a turn, Claude suggests up to three messages you might send next, in your language. The best one is a button, and on web and desktop also the empty composer's placeholder, where Tab inserts it. The list has the others, a button for different ones, and a switch for the session. Suggestions go away when the next turn starts.
 
-`title` is the shown name, `pin` puts the prompt first, and `send: true` makes pressing the prompt send it. Saving that prompt in Prompt Manager removes the `hs` values.
+The placeholder relies on how the Paseo app draws its message box, not on a plugin API. If an update changes that, the buttons remain.
 
-## Limits
+## Where data goes
 
-- The plugin contacts no service. A prompt you send goes to the agent's provider like any message.
-- Prompts of more than 512 KB, or beyond 4 MB in total, are listed as unreadable.
+- Prompts are Markdown files on the daemon host, in the folder Prompt Manager uses: `~/.config/paseo/prompt-lib`, or the one set in `~/.config/paseo/prompt-manager.json`. Both plugins read the same files. Saving a prompt in Prompt Manager removes HS Prompts' own values: title, pin, send right away and project.
+- **Git sync** is off by default. It commits prompt files and versions and exchanges them with the repository you choose, using the host's own Git sign-in. Use a private repository. When both sides changed the same prompt it stops and keeps both.
+- **Suggestions**, when on, send up to 6,000 characters of the recent conversation, with tool names but not their input or output, to Anthropic through the host's Claude Code CLI. That includes conversations with other providers' agents unless you choose Claude only. The run has no tools and is not saved. The host keeps only daily counts of how often suggestions were used.
+
+Requires Paseo 0.22.4 or later. Suggestions need the Claude Code CLI, signed in on the host. The interface is in English and Korean.

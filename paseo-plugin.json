@@ -1,10 +1,10 @@
 {
   "id": "hs-prompts",
   "name": "HS Prompts",
-  "description": "Puts saved prompts into the composer instead of sending them.",
+  "description": "Puts saved prompts and suggested next prompts into the composer, ready to edit before you send.",
   "translations": {
     "ko": {
-      "description": "저장한 프롬프트를 바로 보내지 않고 입력창에 넣어 줍니다."
+      "description": "저장한 프롬프트와 다음 프롬프트 제안을 보내기 전에 고칠 수 있게 입력창에 넣어 줍니다."
     }
   },
   "requirements": {

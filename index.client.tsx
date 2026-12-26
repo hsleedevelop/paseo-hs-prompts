@@ -4,6 +4,7 @@ import { DraftPromptPicker } from "./client/draft-picker";
 import { LibraryScreen } from "./client/library-screen";
 import { messages } from "./client/messages";
 import { createPromptPills } from "./client/picker";
+import { contributeSuggestions } from "./client/suggestions";
 import { replacements } from "./client/use-prompt";
 import { promptAttachment } from "./shared/prompts";
 import { PINNED_BUTTONS } from "./shared/settings";
@@ -20,6 +21,7 @@ export default function contribute(client: PluginClientContext) {
     ...Array.from({ length: PINNED_BUTTONS }, (_, index) =>
       client.addComposerPillItem({ id: `pinned-${index + 1}`, title: messages.message("pinnedButtons"), Component: createPinnedPill(index) })),
     client.addComposerPillItem({ id: "undo", title: messages.message("undo"), Component: UndoPill }),
+    contributeSuggestions(client),
     client.addComposerItem({ id: "prompts", Component: DraftPromptPicker }),
     client.addAttachmentSource(promptAttachment),
     client.addScreen({ id: "library", title, Component: LibraryScreen }),

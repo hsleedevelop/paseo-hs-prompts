@@ -1,10 +1,67 @@
 # Third-party notices
 
-`shared/templates.ts` is adapted from [Paseo Prompt Manager](https://github.com/yannelli/paseo-prompt-manager) 0.5.0.
+Parts of HS Prompts are adapted from these MIT-licensed plugins.
+
+## Paseo Prompt Manager 0.5.0
+
+https://github.com/yannelli/paseo-prompt-manager: `server/library.ts`, `server/git.ts`, `server/sync.ts`, `shared/templates.ts` and the `test/pm-*.test.ts` files.
 
 MIT License
 
 Copyright (c) 2026 Ryan Yannelli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Prompt suggestions 0.3.0
+
+https://github.com/961853266hyt/paseo-plugins: `server/suggest/claude.ts`, `server/suggest/transcript.ts`, parts of `server/suggest/coordinator.ts`, and `client/composer-bridge.ts`.
+
+MIT License
+
+Copyright (c) 2026 961853266hyt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Portions of server/generate.ts (the headless `claude -p` flag set) and
+client/web.ts (composer field lookup through the React fiber tree and the
+native value setter) are adapted from PromptKit
+(https://github.com/hungcuong9125/paseo-prompt-kit), used under the MIT License:
+
+Copyright (c) 2026 hungcuong9125
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

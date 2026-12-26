@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { gitStatus, hasRepository, initializeGit, synchronizeGit } from "./server/git";
 import { PromptLibrary } from "./server/library";
+import { contributeSuggestions } from "./server/suggest";
 import { SyncScheduler } from "./server/sync";
 import * as rpc from "./shared/prompts";
 import { hsSettings } from "./shared/settings";
@@ -10,7 +11,7 @@ import { previewOf, searchPrompts, sortPrompts } from "./shared/search";
 const GIT_OFF = "Turn on Git sync first.";
 
 export default function contribute(server: PluginServerContext) {
-  server.registerSettings(hsSettings);
+  const stopSuggestions = contributeSuggestions(server, server.registerSettings(hsSettings));
   const library = new PromptLibrary();
   const scheduler = new SyncScheduler({
     settings: () => library.settings(),
@@ -55,5 +56,8 @@ export default function contribute(server: PluginServerContext) {
   server.handle(rpc.syncGit, () => scheduler.syncNow());
   server.handle(rpc.getSyncState, ({ opened }) => (opened ? scheduler.opened() : scheduler.snapshot()));
 
-  return () => scheduler.dispose();
+  return () => {
+    stopSuggestions();
+    scheduler.dispose();
+  };
 }

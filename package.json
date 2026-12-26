@@ -1,8 +1,8 @@
 {
   "name": "hs-prompts",
   "private": true,
-  "version": "0.1.0",
-  "description": "Puts saved prompts into the composer instead of sending them.",
+  "version": "0.3.0",
+  "description": "Puts saved prompts and suggested next prompts into the composer, ready to edit before you send.",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
