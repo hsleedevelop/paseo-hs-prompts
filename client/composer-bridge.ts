@@ -5,6 +5,7 @@
  * anything here cannot be proven it changes nothing, and the button above the composer remains.
  */
 import { Platform } from "react-native";
+import type { ComposerReader } from "./composer-write";
 
 const COMPOSER = "textarea[data-composer-input]";
 
@@ -12,6 +13,7 @@ const COMPOSER = "textarea[data-composer-input]";
 interface ComposerField {
   readonly value: string;
   readonly isConnected: boolean;
+  readonly readOnly: boolean;
   getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): void;
   removeAttribute(name: string): void;
@@ -35,6 +37,7 @@ interface KeyDownEvent {
 }
 declare const document: {
   body: object;
+  readonly activeElement: unknown;
   querySelectorAll(selector: string): ArrayLike<ComposerField>;
   addEventListener(type: "keydown", listener: (event: KeyDownEvent) => void, capture: boolean): void;
   removeEventListener(type: "keydown", listener: (event: KeyDownEvent) => void, capture: boolean): void;
@@ -116,28 +119,42 @@ export function startComposerBridge(source: SuggestionSource): () => void {
   };
 }
 
+/** While a popover closes. */
+const REFOCUS_MS = [50, 150, 300];
+
 /**
- * Makes sure the composer on screen shows `text` after it was inserted through Paseo's API, and
- * writes it into the field itself when it does not. Returns false when no field on screen can prove
- * it either way, as on a phone. The log says what was found, never the text.
+ * The composer the user sees. The app can keep a second, hidden copy of a workspace mounted, and
+ * Paseo's composer API may then read and write the hidden copy: the text never shows and the call
+ * still succeeds. On web and desktop this uses the field on screen, the way typing does; elsewhere,
+ * or when no field is on screen, it is Paseo's own composer.
  */
-export function ensureShown(agentId: string, text: string): boolean {
-  if (Platform.OS !== "web") return false;
-  const all = Array.from(document.querySelectorAll(COMPOSER));
-  const fields = all.filter((field) => field.getClientRects().length > 0 && agentIdOf(field) === agentId);
-  const field = fields[0];
-  if (!field) {
-    console.warn(`[hs-prompts] No composer on screen for this agent (${all.length} in the page)`);
-    return false;
-  }
-  if (fields.some(({ value }) => value.includes(text))) return true;
-  console.warn(`[hs-prompts] The composer did not show the inserted text, so it was written directly (${fields.length} on screen, ${all.length} in the page, ${field.value.length} characters before)`);
-  const start = Math.min(field.selectionStart, field.value.length);
-  setNativeValue(field, field.value.slice(0, start) + text + field.value.slice(Math.max(start, field.selectionEnd)));
+export function onScreen(agentId: string, api: ComposerReader): ComposerReader {
+  if (Platform.OS !== "web") return api;
+  return () => {
+    const field = Array.from(document.querySelectorAll(COMPOSER))
+      .find((candidate) => candidate.getClientRects().length > 0 && !candidate.readOnly && agentIdOf(candidate) === agentId);
+    if (!field) return api();
+    return {
+      prompt: field.value,
+      setPrompt: (text) => typeInto(field, text, text.length),
+      insertText(text) {
+        const { value, selectionStart, selectionEnd } = field;
+        typeInto(field, value.slice(0, selectionStart) + text + value.slice(selectionEnd), selectionStart + text.length);
+      },
+      async focus(options) {
+        field.focus();
+        if (options?.selection) field.setSelectionRange(options.selection.start, options.selection.end);
+        // A popover that closes after this hands the focus back to its button, so take it again.
+        for (const delay of REFOCUS_MS) setTimeout(() => document.activeElement !== field && field.isConnected && field.focus(), delay);
+      },
+    };
+  };
+}
+
+function typeInto(field: ComposerField, value: string, cursor: number): void {
+  setNativeValue(field, value);
   field.dispatchEvent(new Event("input", { bubbles: true }));
-  field.focus();
-  field.setSelectionRange(start + text.length, start + text.length);
-  return field.value.includes(text);
+  field.setSelectionRange(cursor, cursor);
 }
 
 /** React ignores a plain assignment to `value`; the prototype's setter plus an `input` event is what it listens to. */

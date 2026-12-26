@@ -3,6 +3,7 @@ import { useToast } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import type { Prompt } from "../shared/prompts";
 import { askFor, localDate, renderPrompt, type AutoValues } from "../shared/render";
+import { onScreen } from "./composer-bridge";
 import { createSingleFlight, writePrompt, type ComposerReader, type PromptAction, type Replacement } from "./composer-write";
 import { messages } from "./messages";
 import { createStore } from "./store";
@@ -33,7 +34,7 @@ export function useAgentPrompts(composers: Composers, workspaceId: string, agent
   const place = useAgentPlace(workspaceId, agentId);
   const [busy, setBusy] = useState<{ id: string; action: PromptAction } | null>(null);
   const [once] = useState(createSingleFlight);
-  const read: ComposerReader = () => composers({ agentId })[0];
+  const read: ComposerReader = onScreen(agentId, () => composers({ agentId })[0]);
   const auto = (): AutoValues => ({ ...place, prompt: read()?.prompt ?? "", date: localDate() });
 
   return {

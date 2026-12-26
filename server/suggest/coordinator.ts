@@ -36,6 +36,8 @@ export function createCoordinator(deps: CoordinatorDeps) {
   const running = new Map<string, AbortController>();
   /** The text last accepted for an agent, until its next turn shows what was sent. */
   const accepted = new Map<string, string>();
+  /** The set last counted as used for an agent: trying several of one set is one use. */
+  const counted = new Map<string, string>();
   const listeners = new Set<Listener>();
   const slots = createSlots(MAX_RUNS);
 
@@ -55,7 +57,8 @@ export function createCoordinator(deps: CoordinatorDeps) {
   async function suggest(agentId: string, provider: string, timeline: Timeline, avoid: readonly string[]): Promise<boolean> {
     const transcript = buildTranscript(timeline.items);
     if (!transcript) return false;
-    clear(agentId);
+    // What is shown stays until there is something to replace it.
+    running.get(agentId)?.abort();
     const controller = new AbortController();
     running.set(agentId, controller);
     const release = await slots.acquire(controller.signal, MAX_WAIT_MS);
@@ -82,10 +85,12 @@ export function createCoordinator(deps: CoordinatorDeps) {
     /** Safe to leave running: failures are logged. */
     async turnEnded(turn: EndedTurn): Promise<void> {
       const { agentId, provider } = turn;
-      clear(agentId);
       const used = accepted.get(agentId);
       accepted.delete(agentId);
-      const eligible = !turn.excluded && turn.completed && allowed(provider) !== null;
+      // The turn's start cleared older ones, so these were asked for during it. They stay until the
+      // user sends the next message.
+      const asked = sets.has(agentId) || running.has(agentId);
+      const eligible = !asked && !turn.excluded && turn.completed && allowed(provider) !== null;
       if (!eligible && used === undefined) return;
       try {
         const timeline = await turn.read();
@@ -106,11 +111,12 @@ export function createCoordinator(deps: CoordinatorDeps) {
     },
     use(agentId: string, id: string, text: string, how: "button" | "tab") {
       const set = sets.get(agentId);
-      // Another client already used it, or a new turn replaced it.
+      // A new turn or other suggestions replaced it.
       if (set?.id !== id || !set.items.includes(text)) return;
       accepted.set(agentId, text);
+      if (counted.get(agentId) === id) return;
+      counted.set(agentId, id);
       deps.count({ used: 1, ...(how === "tab" && { tab: 1 }) });
-      clear(agentId);
     },
     clearAll() {
       for (const agentId of new Set([...sets.keys(), ...running.keys()])) clear(agentId);

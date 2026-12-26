@@ -99,6 +99,11 @@ test("insertVerified sets an empty composer whole, inserts into a draft, and con
   assert.equal(await insertVerified(empty.read, "커밋하고 푸시해줘"), true);
   assert.equal(empty.state.prompt, "커밋하고 푸시해줘");
   assert.equal(empty.state.focused, "커밋하고 푸시해줘".length);
+  // Another suggestion takes the place of the one before it, and the same one changes nothing.
+  for (const text of ["푸시만 해줘", "푸시만 해줘"]) {
+    assert.equal(await insertVerified(empty.read, text, ["커밋하고 푸시해줘", "푸시만 해줘"]), true);
+    assert.equal(empty.state.prompt, "푸시만 해줘");
+  }
   const draft = fakeComposer("앞 뒤", 2);
   assert.equal(await insertVerified(draft.read, "X"), true);
   assert.equal(draft.state.prompt, "앞 X뒤");

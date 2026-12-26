@@ -22,12 +22,13 @@ const PUBLISH_TIMEOUT_MS = 1000;
  * web Paseo publishes typed text only after the next paint, so one tick is too early to judge.
  */
 async function published(read: ComposerReader, before: string): Promise<WritableComposer | null> {
-  for (const until = Date.now() + PUBLISH_TIMEOUT_MS; Date.now() < until; ) {
-    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+  const until = Date.now() + PUBLISH_TIMEOUT_MS;
+  while (true) {
     const now = read();
     if (now && now.prompt !== before) return now;
+    if (Date.now() >= until) return null;
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
   }
-  return null;
 }
 /** The text is already in the composer, so a refused focus is not a failure. */
 const focus = (composer: WritableComposer, at?: number) =>
@@ -73,14 +74,18 @@ export async function undoReplacement(read: ComposerReader, { before, after }: R
 
 /**
  * Puts `text` into the composer and confirms it landed, returning whether it did. An empty composer
- * is set whole (more reliable than inserting at a cursor); a draft gets the text at the cursor. The
- * caller removes a suggestion only after this returns true, so a write the app drops never loses it.
+ * is set whole (more reliable than inserting at a cursor); a draft gets the text at the cursor. A
+ * draft that is just one of `alternatives` is replaced, so picking another does not add to it.
  */
-export async function insertVerified(read: ComposerReader, text: string): Promise<boolean> {
+export async function insertVerified(read: ComposerReader, text: string, alternatives: readonly string[] = []): Promise<boolean> {
   const composer = read();
   if (!composer) return false;
   const before = composer.prompt;
-  if (before.trim() === "") composer.setPrompt(text);
+  if (before === text) {
+    await focus(composer, before.length);
+    return true;
+  }
+  if (before.trim() === "" || alternatives.includes(before)) composer.setPrompt(text);
   else composer.insertText(text);
   const now = await published(read, before);
   if (!now) return false;

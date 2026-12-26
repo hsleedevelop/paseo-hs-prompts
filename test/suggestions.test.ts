@@ -114,6 +114,7 @@ test("runs two at a time, and turning suggestions off stops those still waiting"
 test("counts what was used and whether it was sent as it was", async () => {
   const { coordinator, calls, counts, state, turn } = setup();
   const offer = async (text: string) => {
+    coordinator.invalidate("a");
     void turn("a");
     await flush();
     calls.at(-1)!.reply(JSON.stringify([text]));
@@ -124,6 +125,8 @@ test("counts what was used and whether it was sent as it was", async () => {
   coordinator.use("a", "stale", "둘", "tab");
   coordinator.use("a", first, "둘", "tab");
   coordinator.use("a", first, "둘", "tab");
+  // The list stays after a use, so another one can still be picked.
+  assert.deepEqual(state.shown.a?.items, ["둘"]);
   coordinator.use("a", await offer("셋"), "셋", "button");
   await turn("a", { completed: false });
   assert.deepEqual(counts, [{ offered: 1 }, { used: 1, tab: 1 }, { sentAsIs: 1 }, { offered: 1 }, { used: 1 }, { changed: 1 }]);
@@ -160,4 +163,29 @@ test("adds counts per day and survives a damaged file", async (t) => {
   await writeFile(path, "broken");
   await stats.count({ offered: 1 });
   assert.equal((await stats.total(60)).offered, 1);
+});
+
+test("suggestions asked for during a turn stay until the next one starts", async () => {
+  const { coordinator, calls, state, turn } = setup();
+  const asked = coordinator.regenerate("a", "claude", async () => talk);
+  await flush();
+  // The turn ends while the answer is on its way: it still arrives, and nothing else is asked.
+  await turn("a");
+  calls[0]!.reply('["커밋해줘"]');
+  assert.equal(await asked, true);
+  await turn("a");
+  await turn("a", { completed: false });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(state.shown.a?.items, ["커밋해줘"]);
+
+  // Asking for others keeps the list until there are others.
+  const again = coordinator.regenerate("a", "claude", async () => talk);
+  await flush();
+  assert.deepEqual(state.shown.a?.items, ["커밋해줘"]);
+  calls[1]!.reply("[]");
+  assert.equal(await again, false);
+  assert.deepEqual(state.shown.a?.items, ["커밋해줘"]);
+
+  coordinator.invalidate("a");
+  assert.deepEqual(state.shown, {});
 });

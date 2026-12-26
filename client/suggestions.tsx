@@ -3,7 +3,7 @@ import { Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useState, type ComponentType } from "react";
 import { Pressable, Text, View } from "react-native";
 import { regenerateSuggestions, SESSION_OFF_KEY, setSessionSuggestions, useSuggestion, watchSuggestions, type SuggestionSet } from "../shared/suggestions";
-import { ensureShown, startComposerBridge } from "./composer-bridge";
+import { onScreen, startComposerBridge } from "./composer-bridge";
 import { insertVerified } from "./composer-write";
 import { useHsSettings } from "./library";
 import { messages } from "./messages";
@@ -35,19 +35,15 @@ export function createSuggestions(client: PluginClientContext): Suggestions {
   const accepting = new Set<string>();
 
   /**
-   * Inserts a suggestion into the composer, then takes it away once the composer holds the text, so
-   * a write that does not take never loses it. An empty composer is set whole; a draft gets the text
-   * at the cursor. Never sends.
+   * Inserts a suggestion into the composer. The list stays until the next message is sent, so
+   * another one can be picked instead. A draft gets the text at the cursor. Never sends.
    */
   const accept = async (agentId: string, text: string, how: "button" | "tab"): Promise<boolean> => {
     const set = store.get(agentId);
     if (!set?.items.includes(text) || accepting.has(agentId)) return false;
     accepting.add(agentId);
     try {
-      const published = await insertVerified(() => client.composers({ agentId })[0], text);
-      // What the user sees decides; Paseo's own report counts only where the page cannot be read.
-      if (!ensureShown(agentId, text) && !published) throw new Error(unavailable());
-      store.set(agentId, null);
+      if (!(await insertVerified(onScreen(agentId, () => client.composers({ agentId })[0]), text, set.items))) throw new Error(unavailable());
     } finally {
       accepting.delete(agentId);
     }
@@ -79,7 +75,11 @@ export function createSuggestions(client: PluginClientContext): Suggestions {
     const items = set?.items ?? [];
     const small = theme.fontSize?.sm ?? 12;
     const switchLabel = t(off ? "sessionOn" : "sessionOff");
-    const ask = () => attempt(async () => setState((await regenerate({ agentId })).found ? "idle" : "none"));
+    const ask = () => attempt(async () => {
+      const { found } = await regenerate({ agentId });
+      setState(found ? "idle" : "none");
+      if (!found && items.length > 0) toast.show(t("noSuggestion"));
+    });
     return (
       <View testID="hs-prompts-suggestions" style={{ flexShrink: 0, gap: 4, paddingVertical: 6, paddingHorizontal: 6, borderTopWidth: 1, borderColor: colors.border }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 8 }}>
