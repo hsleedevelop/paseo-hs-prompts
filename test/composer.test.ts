@@ -1,20 +1,73 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSingleFlight, defaultAction, insertPrompt } from "../client/composer-write.ts";
+import { createSingleFlight, defaultAction, undoReplacement, writePrompt, type ComposerReader } from "../client/composer-write.ts";
+import { askFor, renderPrompt, type AutoValues } from "../shared/render.ts";
 import { fillTemplate, parseVariables } from "../shared/templates.ts";
 
-test("inserts at the cursor and keeps the text when focus is refused", async () => {
-  const calls: string[] = [];
-  const composer = {
-    insertText: (text: string) => void calls.push(text),
-    focus: () => Promise.reject(new Error("not on screen")),
-  };
-  await insertPrompt(composer, "진행해", "none");
-  assert.deepEqual(calls, ["진행해"]);
+/** A composer whose reader returns snapshots, as Paseo's does. */
+function fakeComposer(prompt = "", at = prompt.length) {
+  const state = { prompt, at, focused: null as number | null | undefined };
+  const read: ComposerReader = () => ({
+    prompt: state.prompt,
+    insertText(text) {
+      state.prompt = state.prompt.slice(0, state.at) + text + state.prompt.slice(state.at);
+      state.at += text.length;
+    },
+    setPrompt(text) { state.prompt = text; },
+    async focus(options) { state.focused = options?.selection?.start ?? null; },
+  });
+  return { state, read };
+}
+const plain = (text: string) => ({ text, cursor: null, wraps: false });
+const place: AutoValues = { prompt: "", date: "2026-12-26", branch: "main", project: "hs-apps", workspace: "w", directory: "/tmp" };
+
+test("inserts at the cursor, keeps the draft, and survives a refused focus", async () => {
+  const { state, read } = fakeComposer("앞 뒤", 2);
+  const refusing: ComposerReader = () => ({ ...read()!, focus: () => Promise.reject(new Error("not on screen")) });
+  assert.equal(await writePrompt(refusing, plain("진행해 "), "none"), null);
+  assert.equal(state.prompt, "앞 진행해 뒤");
 });
 
 test("a missing composer is an error, never a send", async () => {
-  await assert.rejects(insertPrompt(undefined, "진행해", "입력창 없음"), /입력창 없음/);
+  await assert.rejects(writePrompt(() => undefined, plain("진행해"), "입력창 없음"), /입력창 없음/);
+});
+
+test("wraps the draft with {{prompt}} and can put it back until it is edited", async () => {
+  const { state, read } = fakeComposer("  로그인 버그 {{ x }}");
+  const content = "계획만: {{ prompt }}\n{{ cursor }}끝";
+  const rendered = renderPrompt(content, { ...place, prompt: state.prompt });
+  assert.deepEqual(rendered, { text: "계획만:   로그인 버그 {{ x }}\n끝", cursor: 22, wraps: true });
+  const replacement = await writePrompt(read, rendered, "none");
+  assert.equal(state.prompt, rendered.text);
+  assert.equal(state.focused, 22);
+  assert.equal(await undoReplacement(read, replacement!), true);
+  assert.equal(state.prompt, "  로그인 버그 {{ x }}");
+
+  await writePrompt(read, rendered, "none");
+  state.prompt += " 더 씀";
+  assert.equal(await undoReplacement(read, replacement!), false);
+  assert.equal(state.prompt, `${rendered.text} 더 씀`);
+
+  const empty = fakeComposer();
+  assert.equal(await writePrompt(empty.read, renderPrompt(content, place), "none"), null);
+});
+
+test("puts the cursor where {{cursor}} stood, also inside a draft", async () => {
+  const rendered = renderPrompt("리뷰: {{cursor}} 부탁", place);
+  assert.deepEqual(rendered, { text: "리뷰:  부탁", cursor: 4, wraps: false });
+  const empty = fakeComposer();
+  await writePrompt(empty.read, rendered, "none");
+  assert.equal(empty.state.focused, 4);
+  const draft = fakeComposer("앞 뒤", 2);
+  await writePrompt(draft.read, rendered, "none");
+  assert.deepEqual([draft.state.prompt, draft.state.focused], ["앞 리뷰:  부탁뒤", 6]);
+});
+
+test("asks only for what the place cannot tell", () => {
+  const content = "{{ branch }} {{ 대상 }} {{ date }} {{ project | 없음 }}";
+  assert.deepEqual(askFor(content, place), [{ name: "대상" }]);
+  assert.deepEqual(askFor(content, { ...place, branch: null, project: null }).map(({ name }) => name), ["branch", "대상", "project"]);
+  assert.equal(renderPrompt(content, { ...place, branch: null, project: null }, { branch: "dev", 대상: "PR", project: "없음" }).text, "dev PR 2026-12-26 없음");
 });
 
 test("a row inserts unless the prompt opts into sending and an agent exists", () => {

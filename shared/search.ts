@@ -3,7 +3,7 @@ import type { Prompt } from "./prompts.ts";
 /** Pinned prompts first, in pin order, then the rest by title. */
 export function sortPrompts(prompts: readonly Prompt[]): Prompt[] {
   return [...prompts].sort(
-    (a, b) => (a.pin ?? Infinity) - (b.pin ?? Infinity) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id),
+    (a, b) => (a.options.pin ?? Infinity) - (b.options.pin ?? Infinity) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id),
   );
 }
 
@@ -24,4 +24,10 @@ export function previewOf(prompt: Prompt): string {
   const body = prompt.content.replace(/\s+/g, " ").trim();
   const line = prompt.description && prompt.description !== prompt.title ? prompt.description : body;
   return line.length > 120 ? `${line.slice(0, 119)}…` : line;
+}
+
+/** Prompts offered in a project: those for every project and those for this one. */
+export function promptsFor(prompts: readonly Prompt[], project: string | null): Prompt[] {
+  const name = (value: string) => value.normalize("NFC").trim().toLowerCase();
+  return prompts.filter(({ options }) => !options.project || (project !== null && name(options.project) === name(project)));
 }
