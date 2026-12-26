@@ -68,7 +68,7 @@ export function createSuggestions(client: PluginClientContext): Suggestions {
     };
     const items = set?.items ?? [];
     return (
-      <View testID="hs-prompts-suggestions" style={{ gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderColor: colors.border }}>
+      <View testID="hs-prompts-suggestions" style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: colors.border }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Icon name="Sparkles" size={13} color={colors.accent} />
           <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600", flex: 1 }}>{t("suggestTitle")}</Text>

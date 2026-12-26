@@ -75,19 +75,24 @@ export function createPromptPills(composers: Composers, Suggestions: SuggestionS
     ));
     return (
       <View testID="hs-prompts-picker" style={{ width, minHeight: 0, flexShrink: 1, gap: 8 }}>
-        <Suggestions agentId={agentId} colors={colors} close={close} />
-        <TextInput
-          accessibilityLabel={t("search")}
-          placeholder={t("search")}
-          placeholderTextColor={colors.foregroundMuted}
-          value={query}
-          onChangeText={setQuery}
-          // On a phone the keyboard would cover the list as the sheet opens.
-          autoFocus={!layout.compact}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={inputStyle(colors)}
-        />
+        {/* Search fills the row; one Manage button at the top right opens New, edit and settings. */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <TextInput
+              accessibilityLabel={t("search")}
+              placeholder={t("search")}
+              placeholderTextColor={colors.foregroundMuted}
+              value={query}
+              onChangeText={setQuery}
+              // On a phone the keyboard would cover the list as the sheet opens.
+              autoFocus={!layout.compact}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={inputStyle(colors)}
+            />
+          </View>
+          <Button title={t("manage")} icon="Settings2" colors={colors} onPress={() => { close(); openScreen({ screenId: "library" }); }} />
+        </View>
         {library.isPending && <Notice text={t("loading")} colors={colors} />}
         {library.error && <Notice text={errorText(library.error)} colors={colors} tone="danger" />}
         {library.data && shown.length === 0 && <Notice text={t(prompts.length === 0 ? "empty" : "noMatch")} colors={colors} />}
@@ -100,10 +105,8 @@ export function createPromptPills(composers: Composers, Suggestions: SuggestionS
         {library.data && library.data.skipped.length > 0 && (
           <Notice text={t("skipped", { names: library.data.skipped.map(({ id, reason }) => `${id} (${reason})`).join(", ") })} colors={colors} tone="warning" />
         )}
-        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-          <Button title={t("newPrompt")} icon="Plus" colors={colors} onPress={() => { close(); openScreen({ screenId: "library", params: { mode: "new" } }); }} />
-          <Button title={t("manage")} icon="Settings2" colors={colors} onPress={() => { close(); openScreen({ screenId: "library" }); }} />
-        </View>
+        {/* Suggestions sit at the bottom, below the saved prompts. */}
+        <Suggestions agentId={agentId} colors={colors} close={close} />
       </View>
     );
   }

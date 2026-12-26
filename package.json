@@ -1,7 +1,7 @@
 {
   "name": "hs-prompts",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Puts saved prompts and suggested next prompts into the composer, ready to edit before you send.",
   "license": "MIT",
   "files": [
