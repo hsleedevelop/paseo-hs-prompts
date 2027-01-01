@@ -3,7 +3,7 @@ import { Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useState, type ComponentType } from "react";
 import { Pressable, Text, View } from "react-native";
 import { regenerateSuggestions, SESSION_OFF_KEY, setSessionSuggestions, useSuggestion, watchSuggestions, type SuggestionSet } from "../shared/suggestions";
-import { onScreen, startComposerBridge } from "./composer-bridge";
+import { startComposerBridge } from "./composer-bridge";
 import { insertVerified } from "./composer-write";
 import { useHsSettings } from "./library";
 import { messages } from "./messages";
@@ -43,7 +43,7 @@ export function createSuggestions(client: PluginClientContext): Suggestions {
     if (!set?.items.includes(text) || accepting.has(agentId)) return false;
     accepting.add(agentId);
     try {
-      if (!(await insertVerified(onScreen(agentId, () => client.composers({ agentId })[0]), text, set.items))) throw new Error(unavailable());
+      if (!(await insertVerified(() => client.composers({ agentId })[0], text, set.items))) throw new Error(unavailable());
     } finally {
       accepting.delete(agentId);
     }

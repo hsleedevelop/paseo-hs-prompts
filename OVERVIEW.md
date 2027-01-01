@@ -26,4 +26,4 @@ Type a short go-ahead like "ok" or "진행해" and a **Scope** button appears be
 - **Scope**, when you press it, sends your short draft and the end of the agent's last reply to Claude through the host's CLI, the same way suggestions do.
 - **Suggestions**, when on, send up to 6,000 characters of the recent conversation, with tool names but not their input or output, to Anthropic through the host's Claude Code CLI. That includes conversations with other providers' agents unless you choose Claude only. The run has no tools and is not saved. The host keeps only daily counts of how often suggestions were used.
 
-Requires Paseo 0.22.4 or later. Suggestions need the Claude Code CLI, signed in on the host. The interface is in English and Korean.
+Requires Paseo 0.23.0 or later. Suggestions need the Claude Code CLI, signed in on the host. The interface is in English and Korean.

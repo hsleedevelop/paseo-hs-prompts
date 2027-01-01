@@ -11,7 +11,6 @@ import { Pressable, Text, View } from "react-native";
 import type { Prompt } from "../shared/prompts";
 import { previewOf, promptsFor, searchPrompts, sortPrompts } from "../shared/search";
 import type { TemplateVariable } from "../shared/templates";
-import { onScreen } from "./composer-bridge";
 import { defaultAction, undoReplacement, type PromptAction, type Replacement } from "./composer-write";
 import { useHsSettings, useLibrary, usePullOnOpen } from "./library";
 import { messages } from "./messages";
@@ -171,7 +170,7 @@ export function createPromptPills(composers: Composers, Suggestions: SuggestionS
         label={t("undo")}
         title={t("undoTitle")}
         onPress={async () => {
-          await undoReplacement(onScreen(agentId, () => composers({ agentId })[0]), replacement);
+          await undoReplacement(() => composers({ agentId })[0], replacement);
           replacements.set(agentId, null);
         }}
       />
